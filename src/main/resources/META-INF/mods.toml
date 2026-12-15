@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="fatechaosgui"
+version="1.1.2"
+displayName="Fate & Chaos: GUI"
+description='''
+Zoptymalizowane GUI kupców (wytwarzanie, handel, naprawa), własny system pieniędzy
+i konfigurowalni kupcy dla paczki Fate & Chaos.
+'''
+
+[[dependencies.fatechaosgui]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.fatechaosgui]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="BOTH"
