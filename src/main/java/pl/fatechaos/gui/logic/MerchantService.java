@@ -68,8 +68,9 @@ public final class MerchantService {
         s.balance = MoneyData.get(p.server).get(p.getUUID());
         s.currency = st.currencySymbol;
         s.merchantName = m.displayName;
-        s.typeLabel = Component.translatable("fatechaosgui.type." + m.type.name().toLowerCase());
+        s.typeLabel = Component.literal(m.typeDisplay);   // NOWE: dokładny tekst z configu
         s.tierLabel = Component.literal(st.tierName(m.tier));
+        s.craftEnabled = m.craftEnabled;                  // NOWE
         s.repairEnabled = m.repairEnabled;
         switch (tab) {
             case TAB_CRAFT -> buildCraft(p, m, s);
