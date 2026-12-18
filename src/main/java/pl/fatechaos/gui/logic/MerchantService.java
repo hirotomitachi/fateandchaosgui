@@ -37,9 +37,9 @@ public final class MerchantService {
     // ------------------------------------------------------------------ otwieranie
 
     public static void open(ServerPlayer player, Merchant m) {
-        NetworkHooks.openScreen(player,
-                new SimpleMenuProvider((id, inv, p) -> new MerchantMenu(id, inv, m.key), Component.literal(m.displayName)),
-                buf -> buf.writeUtf(m.key));
+        NetworkHooks.openScreen(player, new SimpleMenuProvider(
+                (id, inv, p) -> new MerchantMenu(id, inv, m.key),
+                Component.literal(m.displayName)), buf -> buf.writeUtf(m.key));
         if (player.containerMenu instanceof MerchantMenu menu) {
             sendSnapshot(player, menu, TAB_CRAFT, null, false, -1);
         }
@@ -88,12 +88,31 @@ public final class MerchantService {
             e.price = PriceCalc.applyTier(r.basePrice(), m);
             fillLock(e, m, r.minTier());
             boolean ready = true;
+
+            // Schemat (tag) - wyświetlany jako pierwszy
             if (r.schematicTag() != null) {
                 boolean has = p.getTags().contains(r.schematicTag());
-                e.reqs.add(new Snapshot.Req(new ItemStack(Items.PAPER),
-                        Component.translatable("fatechaosgui.gui.schematic", r.schematicTag()), 1, has ? 1 : 0, true));
+                e.reqs.add(new Snapshot.Req(
+                        new ItemStack(Items.PAPER),
+                        Component.translatable("fatechaosgui.gui.schematic", r.schematicTag()),
+                        1, has ? 1 : 0, true, false));
                 ready &= has;
             }
+
+            // NOWE: broń bazowa - wyświetlana zaraz po schemacie
+            if (r.baseWeapon() != null) {
+                ItemMatcher bw = r.baseWeapon();
+                int owned = count(inv.items, bw);
+                ItemStack icon = bw.displayStack();
+                icon.setCount(1);
+                Component label = bw.isTag()
+                        ? Component.translatable("fatechaosgui.gui.base_weapon_tag", bw.id().getPath())
+                        : Component.translatable("fatechaosgui.gui.base_weapon_item", icon.getHoverName());
+                e.reqs.add(new Snapshot.Req(icon, label, 1, Math.min(owned, 1), false, true));
+                ready &= owned >= 1;
+            }
+
+            // Zwykłe składniki
             for (ItemMatcher im : r.ingredients()) {
                 int owned = count(inv.items, im);
                 ItemStack icon = im.displayStack();
@@ -101,9 +120,10 @@ public final class MerchantService {
                 Component label = im.isTag()
                         ? Component.translatable("fatechaosgui.gui.tag_any", im.id().getPath())
                         : icon.getHoverName();
-                e.reqs.add(new Snapshot.Req(icon, label, im.count(), owned, false));
+                e.reqs.add(new Snapshot.Req(icon, label, im.count(), owned, false, false));
                 ready &= owned >= im.count();
             }
+
             e.ready = ready;
             s.entries.add(e);
         }
@@ -160,10 +180,11 @@ public final class MerchantService {
 
     // ------------------------------------------------------------------ transakcje
 
-    public static void confirm(ServerPlayer p, MerchantMenu menu, int tab, int id, int qty, int expectDamage, ResourceLocation expectItem) {
+    public static void confirm(ServerPlayer p, MerchantMenu menu, int tab, int id, int qty,
+                               int expectDamage, ResourceLocation expectItem) {
         Merchant m = ModConfigs.merchant(menu.getMerchantKey());
         if (m == null) {
-            sendSnapshot(p, menu, tab, null, false, -1); // zamknie okno z komunikatem
+            sendSnapshot(p, menu, tab, null, false, -1);
             return;
         }
         Component fail = switch (tab) {
@@ -199,18 +220,43 @@ public final class MerchantService {
         MoneyData money = MoneyData.get(p.server);
         if (money.get(p.getUUID()) < price) return Component.translatable("fatechaosgui.msg.no_money");
 
-        // symulacja na kopii ekwipunku: czy są składniki i czy zmieści się wynik
+        // Symulacja na kopii ekwipunku
         Inventory inv = p.getInventory();
         NonNullList<ItemStack> sim = copyMain(inv);
+
+        // NOWE: sprawdzenie i usunięcie broni bazowej w symulacji
+        if (r.baseWeapon() != null) {
+            if (!remove(sim, r.baseWeapon(), 1)) return Component.translatable("fatechaosgui.msg.missing_base_weapon");
+        }
+
         for (ItemMatcher im : r.ingredients()) {
             if (!remove(sim, im, im.count())) return Component.translatable("fatechaosgui.msg.missing");
         }
-        if (!canFit(sim, r.result(), r.result().getCount())) return Component.translatable("fatechaosgui.msg.no_space");
 
-        // wykonanie: pieniądze -> składniki -> przedmiot (schemat/tag się nie zużywa)
+        // Obliczenie wyniku z uwzględnieniem NBT broni bazowej
+        ItemStack result = r.result().copy();
+        if (r.baseWeapon() != null) {
+            // Znajdź broń bazową w prawdziwym ekwipunku, aby pobrać NBT
+            ItemStack baseStack = find(inv.items, r.baseWeapon());
+            if (baseStack == null) return Component.translatable("fatechaosgui.msg.missing_base_weapon");
+            // Przenieś NBT (zaklęcia, gemy, sockety itp.)
+            if (baseStack.getTag() != null) {
+                result.setTag(baseStack.getTag().copy());
+            }
+        }
+
+        if (!canFit(sim, result, result.getCount())) return Component.translatable("fatechaosgui.msg.no_space");
+
+        // Wykonanie: pieniądze -> broń bazowa -> składniki -> przedmiot
         if (!money.tryRemove(p.getUUID(), price)) return Component.translatable("fatechaosgui.msg.no_money");
+
+        // NOWE: usunięcie broni bazowej z ekwipunku
+        if (r.baseWeapon() != null) {
+            remove(inv.items, r.baseWeapon(), 1);
+        }
+
         for (ItemMatcher im : r.ingredients()) remove(inv.items, im, im.count());
-        give(p, r.result(), r.result().getCount());
+        give(p, result, result.getCount());
         return null;
     }
 
@@ -227,7 +273,8 @@ public final class MerchantService {
         if (money.get(p.getUUID()) < price) return Component.translatable("fatechaosgui.msg.no_money");
 
         int total = o.unit().getCount() * qty;
-        if (!canFit(copyMain(p.getInventory()), o.unit(), total)) return Component.translatable("fatechaosgui.msg.no_space");
+        if (!canFit(copyMain(p.getInventory()), o.unit(), total))
+            return Component.translatable("fatechaosgui.msg.no_space");
 
         if (!money.tryRemove(p.getUUID(), price)) return Component.translatable("fatechaosgui.msg.no_money");
         give(p, o.unit(), total);
@@ -239,85 +286,88 @@ public final class MerchantService {
         Inventory inv = p.getInventory();
         if (slot < 0 || slot >= inv.getContainerSize()) return Component.translatable("fatechaosgui.msg.invalid");
         ItemStack stack = inv.getItem(slot);
-        if (!isRepairable(stack)
-                || stack.getDamageValue() != expectDamage
-                || !ForgeRegistries.ITEMS.getKey(stack.getItem()).equals(expectItem)) {
+        if (!isRepairable(stack) || stack.getDamageValue() != expectDamage ||
+                !ForgeRegistries.ITEMS.getKey(stack.getItem()).equals(expectItem)) {
             return Component.translatable("fatechaosgui.msg.changed");
         }
         long price = PriceCalc.repairPrice(p, m, stack);
-        if (!MoneyData.get(p.server).tryRemove(p.getUUID(), price)) return Component.translatable("fatechaosgui.msg.no_money");
-        // naprawa dokładnie tego jednego przedmiotu, w tym samym slocie, ze wszystkim (NBT, enchanty) poza durability
-        // (także założona zbroja - klient dostaje ją w syncInventory)
+        if (!MoneyData.get(p.server).tryRemove(p.getUUID(), price))
+            return Component.translatable("fatechaosgui.msg.no_money");
         stack.setDamageValue(0);
         return null;
     }
 
-    /**
-     * Wysyła klientowi cały ekwipunek (główny, zbroję, drugą rękę).
-     * <p>
-     * Menu kupca nie ma slotów, więc zwykłe {@code inventoryMenu.broadcastChanges()} nie wystarcza:
-     * pakiety dla containerId 0 klient przyjmuje przy otwartym innym menu tylko dla hotbara
-     * (stąd miecze w hotbarze odświeżały się, a zbroja i składniki w głównym ekwipunku nie - aż do ponownego kliknięcia).
-     * ContainerId -2 oznacza "ustaw slot bezpośrednio w ekwipunku gracza" i działa zawsze.
-     */
-    public static void syncInventory(ServerPlayer p) {
-        if (p.connection == null) return;
-        Inventory inv = p.getInventory();
-        for (int slot = 0; slot < inv.getContainerSize(); slot++) {
-            p.connection.send(new ClientboundContainerSetSlotPacket(-2, 0, slot, inv.getItem(slot).copy()));
+    // ------------------------------------------------------------------ pomocnicze
+
+    private static NonNullList<ItemStack> copyMain(Inventory inv) {
+        NonNullList<ItemStack> list = NonNullList.withSize(inv.items.size(), ItemStack.EMPTY);
+        for (int i = 0; i < inv.items.size(); i++) list.set(i, inv.items.get(i).copy());
+        return list;
+    }
+
+    private static int count(List<ItemStack> items, ItemMatcher matcher) {
+        int total = 0;
+        for (ItemStack s : items) {
+            if (!s.isEmpty() && matcher.matches(s)) total += s.getCount();
         }
+        return total;
     }
 
-    // ------------------------------------------------------------------ pomocnicze (ekwipunek)
-
-    private static int count(List<ItemStack> list, ItemMatcher im) {
-        int n = 0;
-        for (ItemStack s : list) if (im.matches(s)) n += s.getCount();
-        return n;
-    }
-
-    /** Usuwa dokładnie 'amount' pasujących przedmiotów; false (bez zmian) jeśli jest ich za mało. */
-    private static boolean remove(List<ItemStack> list, ItemMatcher im, int amount) {
-        if (count(list, im) < amount) return false;
+    private static boolean remove(List<ItemStack> items, ItemMatcher matcher, int amount) {
+        if (count(items, matcher) < amount) return false;
         int left = amount;
-        for (int i = 0; i < list.size() && left > 0; i++) {
-            ItemStack s = list.get(i);
-            if (!im.matches(s)) continue;
+        for (int i = 0; i < items.size() && left > 0; i++) {
+            ItemStack s = items.get(i);
+            if (s.isEmpty() || !matcher.matches(s)) continue;
             int take = Math.min(left, s.getCount());
             s.shrink(take);
             left -= take;
-            if (s.isEmpty()) list.set(i, ItemStack.EMPTY);
         }
-        return true;
+        return left == 0;
     }
 
-    private static NonNullList<ItemStack> copyMain(Inventory inv) {
-        NonNullList<ItemStack> copy = NonNullList.withSize(MAIN_SLOTS, ItemStack.EMPTY);
-        for (int i = 0; i < MAIN_SLOTS; i++) copy.set(i, inv.items.get(i).copy());
-        return copy;
-    }
-
-    private static boolean canFit(List<ItemStack> list, ItemStack template, int total) {
-        int max = template.getMaxStackSize();
-        long cap = 0;
-        for (ItemStack s : list) {
-            if (s.isEmpty()) cap += max;
-            else if (ItemStack.isSameItemSameTags(s, template)) cap += Math.max(0, s.getMaxStackSize() - s.getCount());
+    private static ItemStack find(List<ItemStack> items, ItemMatcher matcher) {
+        for (ItemStack s : items) {
+            if (!s.isEmpty() && matcher.matches(s)) return s;
         }
-        return cap >= total;
+        return null;
     }
 
-    private static void give(ServerPlayer p, ItemStack template, int total) {
-        int left = total;
-        int max = template.getMaxStackSize();
-        while (left > 0) {
-            int n = Math.min(left, max);
-            ItemStack part = template.copy();
-            part.setCount(n);
-            if (!p.getInventory().add(part) && !part.isEmpty()) {
-                p.drop(part, false); // zabezpieczenie - normalnie nie zachodzi dzięki wcześniejszemu canFit
+    private static boolean canFit(List<ItemStack> items, ItemStack result, int count) {
+        int remaining = count;
+        for (ItemStack s : items) {
+            if (s.isEmpty()) {
+                remaining -= Math.min(remaining, result.getMaxStackSize());
+                if (remaining <= 0) return true;
+            } else if (ItemStack.isSameItemSameTags(s, result)) {
+                int space = s.getMaxStackSize() - s.getCount();
+                if (space > 0) {
+                    remaining -= Math.min(remaining, space);
+                    if (remaining <= 0) return true;
+                }
             }
-            left -= n;
+        }
+        return remaining <= 0;
+    }
+
+    private static void give(ServerPlayer p, ItemStack stack, int count) {
+        int remaining = count;
+        while (remaining > 0) {
+            int give = Math.min(remaining, stack.getMaxStackSize());
+            ItemStack copy = stack.copy();
+            copy.setCount(give);
+            if (!p.getInventory().add(copy)) {
+                p.drop(copy, false);
+            }
+            remaining -= give;
+        }
+    }
+
+    public static void syncInventory(ServerPlayer p) {
+        if (p.connection == null) return;
+        Inventory inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            p.connection.send(new ClientboundContainerSetSlotPacket(-2, 0, i, inv.getItem(i)));
         }
     }
 }
