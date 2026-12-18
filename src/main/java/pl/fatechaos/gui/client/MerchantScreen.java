@@ -12,8 +12,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.lwjgl.glfw.GLFW;
-import pl.fatechaos.gui.logic.Money;
 import pl.fatechaos.gui.logic.MerchantMenu;
+import pl.fatechaos.gui.logic.Money;
 import pl.fatechaos.gui.net.Net;
 import pl.fatechaos.gui.net.Snapshot;
 
@@ -27,6 +27,7 @@ import java.util.List;
  * Wszystkie dane pochodzą z migawek wysyłanych przez serwer.
  */
 public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
+
     // --- geometria (współrzędne względem lewego górnego rogu okna)
     private static final int W = 352, H = 196;
     private static final int TAB_X = 8, TAB_Y = 22, TAB_W = 112, TAB_H = 18;
@@ -40,44 +41,47 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
     private static final int GREEN = 0xFF00A000, RED = 0xFFFF5555, GRAY = 0xFF6A6A6A, BLACK = 0xFF000000;
 
     /**
-     * Tekstury GUI - każdy element ma własny plik PNG w assets/fatechaosgui/textures/gui/ (nazwa pliku = nazwa
-     * z enuma małymi literami, np. TAB_CRAFT_IDLE -> tab_craft_idle.png), więc w resourcepacku można zmienić
-     * każdą część osobno. Tekstura jest rozciągana na cały element, więc może mieć dowolną rozdzielczość
-     * (domyślnie: rozmiar elementu w pikselach GUI, podany niżej) - ważne tylko, by zachować proporcje.
-     * Ikony (check/cross) są rysowane 1:1.
+     * Tekstury GUI - każdy element ma własny plik PNG w assets/fatechaosgui/textures/gui/
+     * (nazwa pliku = nazwa z enuma małymi literami, np. TAB_CRAFT_IDLE -> tab_craft_idle.png),
+     * więc w resourcepacku można zmienić każdą część osobno. Tekstura jest rozciągana na cały element,
+     * więc może mieć dowolną rozdzielczość (domyślnie: rozmiar elementu w pikselach GUI, podany niżej)
+     * - ważne tylko, by zachować proporcje. Ikony (check/cross) są rysowane 1:1.
      */
     private enum Tex {
-        BACKGROUND(352, 196),          // uniwersalne tło całego okna
-        BACKGROUND_CRAFT(352, 196),    // nakładka tylko na zakładce Wytwórz (domyślnie przezroczysta)
-        BACKGROUND_BUY(352, 196),      // nakładka tylko na zakładce Kup (domyślnie przezroczysta)
-        BACKGROUND_REPAIR(352, 196),   // nakładka tylko na zakładce Napraw (domyślnie przezroczysta)
-
+        BACKGROUND(352, 196),           // uniwersalne tło całego okna
+        BACKGROUND_CRAFT(352, 196),     // nakładka tylko na zakładce Wytwórz (domyślnie przezroczysta)
+        BACKGROUND_BUY(352, 196),       // nakładka tylko na zakładce Kup (domyślnie przezroczysta)
+        BACKGROUND_REPAIR(352, 196),    // nakładka tylko na zakładce Napraw (domyślnie przezroczysta)
         HEADER_NAME(112, 14),
         HEADER_TYPE(112, 14),
         HEADER_TIER(112, 14),
-
-        TAB_CRAFT_IDLE(112, 18), TAB_CRAFT_HOVER(112, 18), TAB_CRAFT_ACTIVE(112, 18),
-        TAB_BUY_IDLE(112, 18), TAB_BUY_HOVER(112, 18), TAB_BUY_ACTIVE(112, 18),
-        TAB_REPAIR_IDLE(112, 18), TAB_REPAIR_HOVER(112, 18), TAB_REPAIR_ACTIVE(112, 18),
-
+        TAB_CRAFT_IDLE(112, 18),
+        TAB_CRAFT_HOVER(112, 18),
+        TAB_CRAFT_ACTIVE(112, 18),
+        TAB_BUY_IDLE(112, 18),
+        TAB_BUY_HOVER(112, 18),
+        TAB_BUY_ACTIVE(112, 18),
+        TAB_REPAIR_IDLE(112, 18),
+        TAB_REPAIR_HOVER(112, 18),
+        TAB_REPAIR_ACTIVE(112, 18),
         LIST_BG(112, 140),
-        ROW_IDLE(110, 20),             // domyślnie przezroczysty
+        ROW_IDLE(110, 20),              // domyślnie przezroczysty
         ROW_HOVER(110, 20),
         ROW_SELECTED(110, 20),
         REQ_BG(118, 90),
-
         PREVIEW_CRAFT(62, 62),
         PREVIEW_BUY(52, 52),
         PREVIEW_REPAIR(62, 62),
-
-        QTY_IDLE(28, 16), QTY_HOVER(28, 16), QTY_ACTIVE(28, 16),
-        PAY_ENABLED(92, 18), PAY_HOVER(92, 18), PAY_DISABLED(92, 18),
-
+        QTY_IDLE(28, 16),
+        QTY_HOVER(28, 16),
+        QTY_ACTIVE(28, 16),
+        PAY_ENABLED(92, 18),
+        PAY_HOVER(92, 18),
+        PAY_DISABLED(92, 18),
         SCROLL_TRACK(6, 140),
         SCROLL_THUMB(6, 24),
         BAR_FRAME(122, 8),
-        TOAST(120, 14),                // tło komunikatu pod oknem (rozciągane do szerokości tekstu)
-
+        TOAST(120, 14),                 // tło komunikatu pod oknem (rozciągane do szerokości tekstu)
         ICON_CHECK(14, 12),
         ICON_CROSS(10, 10);
 
@@ -95,15 +99,15 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
     private static final Tex[][] TABS = {
             {Tex.TAB_CRAFT_IDLE, Tex.TAB_CRAFT_HOVER, Tex.TAB_CRAFT_ACTIVE},
             {Tex.TAB_BUY_IDLE, Tex.TAB_BUY_HOVER, Tex.TAB_BUY_ACTIVE},
-            {Tex.TAB_REPAIR_IDLE, Tex.TAB_REPAIR_HOVER, Tex.TAB_REPAIR_ACTIVE}};
+            {Tex.TAB_REPAIR_IDLE, Tex.TAB_REPAIR_HOVER, Tex.TAB_REPAIR_ACTIVE}
+    };
     private static final Tex[] TAB_BACKGROUNDS = {Tex.BACKGROUND_CRAFT, Tex.BACKGROUND_BUY, Tex.BACKGROUND_REPAIR};
-
     private static final String[] TAB_KEYS = {"craft", "buy", "repair"};
 
     // --- stan
     private int tab = 0;
-    private boolean opening = true;      // czekamy na pierwszą migawkę po wejściu w zakładkę
-    private boolean waiting = false;     // wysłano ZAPŁAĆ, czekamy na odpowiedź
+    private boolean opening = true;   // czekamy na pierwszą migawkę po wejściu w zakładkę
+    private boolean waiting = false;  // wysłano ZAPŁAĆ, czekamy na odpowiedź
     private Snapshot snap;
     private int seenVersion = -1;
     private int selected = 0;
@@ -111,6 +115,7 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
     private final Scroller listScroll = new Scroller(LIST_VIS);
     private final Scroller reqScroll = new Scroller(REQ_VIS);
     private Scroller dragging;
+
     private Component feedback;
     private boolean feedbackOk;
     private long feedbackUntil;
@@ -123,6 +128,16 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
         super(menu, inv, title);
         this.imageWidth = W;
         this.imageHeight = H;
+    }
+
+    // NOWE: sprawdzenie, czy dana zakładka jest dostępna
+    private boolean isTabEnabled(int i) {
+        if (snap == null) return true;
+        return switch (i) {
+            case 0 -> snap.craftEnabled;
+            case 2 -> snap.repairEnabled;
+            default -> true;
+        };
     }
 
     // ================================================================= stan / migawki
@@ -145,11 +160,23 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
         seenVersion = menu.getVersion();
         Snapshot s = menu.getSnapshot();
         if (s == null || s.tab != tab) return; // spóźniona odpowiedź na inną zakładkę
+
         snap = s;
         waiting = false;
+
+        // NOWE: jeśli bieżąca zakładka jest wyłączona, przełącz na pierwszą dostępną
+        if (!isTabEnabled(s.tab)) {
+            for (int i = 0; i < 3; i++) {
+                if (isTabEnabled(i)) {
+                    switchTab(i);
+                    return;
+                }
+            }
+        }
+
         int n = s.entries.size();
-        if (opening) {
-            // zawsze zaczynamy od pierwszej pozycji i najmniejszej ilości
+
+        if (opening) { // zawsze zaczynamy od pierwszej pozycji i najmniejszej ilości
             selected = 0;
             qtyIdx = 0;
             listScroll.offset = 0;
@@ -161,10 +188,12 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
         } else {
             selected = Math.min(selected, Math.max(0, n - 1));
         }
+
         reqScroll.offset = 0;
         listScroll.total = n;
         listScroll.ensureVisible(selected);
         clampQty();
+
         if (s.feedback != null) {
             feedback = s.feedback;
             feedbackOk = s.feedbackOk;
@@ -174,10 +203,7 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
 
     private void clampQty() {
         Snapshot.Entry e = sel();
-        if (e == null) {
-            qtyIdx = 0;
-            return;
-        }
+        if (e == null) { qtyIdx = 0; return; }
         qtyIdx = Math.max(0, Math.min(qtyIdx, e.packs.length - 1));
     }
 
@@ -222,8 +248,10 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
         Snapshot.Entry e = sel();
         if (e == null || payBlock() != null) return;
         waiting = true;
-        Net.CHANNEL.sendToServer(new Net.ConfirmC2S(menu.containerId, tab, e.id, qty(e), e.damage,
-                ForgeRegistries.ITEMS.getKey(e.stack.getItem())));
+        Net.CHANNEL.sendToServer(new Net.ConfirmC2S(
+                menu.containerId, tab, e.id, qty(e), e.damage,
+                ForgeRegistries.ITEMS.getKey(e.stack.getItem())
+        ));
     }
 
     private String money(long cents) {
@@ -237,7 +265,6 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
         syncSnapshot();
         tipItem = ItemStack.EMPTY;
         tipLines = null;
-
         renderBackground(g);
         tex(g, Tex.BACKGROUND, leftPos, topPos, W, H);
         tex(g, TAB_BACKGROUNDS[tab], leftPos, topPos, W, H);
@@ -249,7 +276,8 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
         if (!ready()) {
             centered(g, Component.translatable("fatechaosgui.gui.loading").getString(), ax(CX), ay(100), GRAY);
         } else if (e == null) {
-            String key = (tab == 2 && !snap.repairEnabled) ? "fatechaosgui.gui.repair_disabled"
+            String key = (tab == 2 && !snap.repairEnabled)
+                    ? "fatechaosgui.gui.repair_disabled"
                     : tab == 2 ? "fatechaosgui.gui.nothing_to_repair" : "fatechaosgui.gui.empty";
             centered(g, Component.translatable(key).getString(), ax(CX), ay(100), BLACK);
         } else {
@@ -293,6 +321,7 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
 
     private void drawTabs(GuiGraphics g, int mx, int my) {
         for (int i = 0; i < 3; i++) {
+            if (!isTabEnabled(i)) continue; // NOWE: pomiń wyłączone zakładki
             int x = TAB_X + i * TAB_W;
             boolean active = i == tab;
             boolean hover = in(mx, my, x, TAB_Y, TAB_W, TAB_H);
@@ -306,7 +335,6 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
         List<Snapshot.Entry> es = entries();
         int bodyW = LIST_W - SB_W - 2;
         tex(g, Tex.LIST_BG, ax(LIST_X), ay(LIST_Y), bodyW, ROW_H * LIST_VIS);
-
         listScroll.total = es.size();
         listScroll.x = ax(LIST_X + LIST_W - SB_W);
         listScroll.y = ay(LIST_Y);
@@ -321,7 +349,6 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
             boolean isSel = i == selected;
             boolean hover = in(mx, my, rx, ry, rw, ROW_H);
             tex(g, isSel ? Tex.ROW_SELECTED : hover ? Tex.ROW_HOVER : Tex.ROW_IDLE, ax(rx), ay(ry), rw, ROW_H);
-
             g.renderItem(e.stack, ax(rx + 2), ay(ry + 2));
             g.renderItemDecorations(font, e.stack, ax(rx + 2), ay(ry + 2));
 
@@ -348,6 +375,7 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
                 indW = font.width(p);
                 str(g, p, ax(rx + rw - indW - 3), ay(ry + 6), isSel ? WHITE : 0xFF404040);
             }
+
             int nameW = rw - 22 - indW - 6;
             marquee(g, e.stack.getHoverName().getString(), ax(rx + 22), ay(ry + 6), Math.max(10, nameW), textColor);
 
@@ -364,7 +392,6 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
 
     private void drawCraft(GuiGraphics g, int mx, int my, Snapshot.Entry e) {
         str(g, Component.translatable("fatechaosgui.gui.ingredients").getString(), ax(RP_X), ay(46), WHITE);
-
         int bodyW = REQ_W - SB_W - 2;
         tex(g, Tex.REQ_BG, ax(RP_X), ay(REQ_Y), bodyW, REQ_ROW * REQ_VIS);
         reqScroll.total = e.reqs.size();
@@ -386,6 +413,7 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
             if (ok) icon(g, Tex.ICON_CHECK, ax(right - 14), ay(ry + 3));
             else icon(g, Tex.ICON_CROSS, ax(right - 12), ay(ry + 4));
             str(g, cnt, ax(right - 18 - cw), ay(ry + 5), ok ? 0xFF204020 : RED);
+
             int labelW = bodyW - 22 - cw - 24;
             marquee(g, q.label.getString(), ax(RP_X + 22), ay(ry + 5), Math.max(10, labelW), 0xFF202020);
 
@@ -419,7 +447,6 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
     private void drawBuy(GuiGraphics g, int mx, int my, Snapshot.Entry e) {
         marqueeCentered(g, e.stack.getHoverName().getString(), ax(CX), ay(48), RP_W, WHITE);
         centered(g, Component.translatable("fatechaosgui.gui.quantity").getString(), ax(CX), ay(60), WHITE);
-
         int n = e.packs.length;
         int bw = 28, gap = 4;
         int total = n * bw + (n - 1) * gap;
@@ -431,7 +458,6 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
             tex(g, active ? Tex.QTY_ACTIVE : hover ? Tex.QTY_HOVER : Tex.QTY_IDLE, ax(bx), ay(70), bw, 16);
             centered(g, Integer.toString(e.packs[i]), ax(bx + bw / 2), ay(74), active ? WHITE : 0xFF1A1A1A);
         }
-
         drawPreview(g, mx, my, e.stack, Tex.PREVIEW_BUY, CX - 26, 94, 52, 2);
         if (e.locked) {
             marqueeCentered(g, e.lockNote.getString(), ax(CX), ay(150), RP_W, RED);
@@ -444,18 +470,17 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
 
     private void drawRepair(GuiGraphics g, int mx, int my, Snapshot.Entry e) {
         drawPreview(g, mx, my, e.stack, Tex.PREVIEW_REPAIR, CX - 31, 48, 62, 3);
-
         String name = e.stack.getHoverName().getString();
         if (!e.note.getString().isEmpty()) name += " (" + e.note.getString() + ")";
         marqueeCentered(g, name, ax(CX), ay(114), RP_W, WHITE);
-
         int left = Math.max(0, e.maxDamage - e.damage);
-        centered(g, Component.translatable("fatechaosgui.gui.durability", left, e.maxDamage).getString(), ax(CX), ay(126), WHITE);
-
+        centered(g, Component.translatable("fatechaosgui.gui.durability", left, e.maxDamage).getString(),
+                ax(CX), ay(126), WHITE);
         float frac = e.maxDamage <= 0 ? 0f : Mth.clamp(left / (float) e.maxDamage, 0f, 1f);
         int bx = CX - 60;
         tex(g, Tex.BAR_FRAME, ax(bx - 1), ay(137), 122, 8);
-        g.fill(ax(bx), ay(138), ax(bx + Math.round(120 * frac)), ay(144), 0xFF000000 | Mth.hsvToRgb(frac / 3.0F, 1.0F, 1.0F));
+        g.fill(ax(bx), ay(138), ax(bx + Math.round(120 * frac)), ay(144),
+                0xFF000000 | Mth.hsvToRgb(frac / 3.0F, 1.0F, 1.0F));
         // dopłata za zły typ kupca jest pokazana jako czerwone "xN" obok ceny (patrz drawBottom)
     }
 
@@ -466,7 +491,6 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
             str(g, Component.translatable("fatechaosgui.gui.balance").getString(), ax(RP_X), ay(166), WHITE);
             str(g, money(snap.balance), ax(RP_X), ay(177), WHITE);
         }
-
         int payCx = PAY_X + PAY_W / 2;
         if (ready() && e != null) {
             long price = totalPrice(e);
@@ -485,11 +509,11 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
                 }
             }
         }
-
         Component block = payBlock();
         boolean enabled = block == null;
         boolean hover = in(mx, my, PAY_X, PAY_Y, PAY_W, PAY_H);
-        tex(g, !enabled ? Tex.PAY_DISABLED : hover ? Tex.PAY_HOVER : Tex.PAY_ENABLED, ax(PAY_X), ay(PAY_Y), PAY_W, PAY_H);
+        tex(g, !enabled ? Tex.PAY_DISABLED : hover ? Tex.PAY_HOVER : Tex.PAY_ENABLED,
+                ax(PAY_X), ay(PAY_Y), PAY_W, PAY_H);
         centered(g, Component.translatable("fatechaosgui.gui.pay").getString().toUpperCase(),
                 ax(payCx), ay(PAY_Y + 5), enabled ? WHITE : 0xFF606060);
         if (hover && !enabled && block != null && tipLines == null) {
@@ -506,7 +530,8 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
         g.drawString(font, s, x + 6, y + 3, feedbackOk ? 0xFF55FF55 : 0xFFFF5555, false);
     }
 
-    private void drawPreview(GuiGraphics g, int mx, int my, ItemStack stack, Tex bg, int x, int y, int size, int scale) {
+    private void drawPreview(GuiGraphics g, int mx, int my, ItemStack stack, Tex bg,
+                             int x, int y, int size, int scale) {
         tex(g, bg, ax(x), ay(y), size, size);
         int off = (size - 16 * scale) / 2;
         g.pose().pushPose();
@@ -525,12 +550,14 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
         int mx = (int) dmx, my = (int) dmy;
 
         for (int i = 0; i < 3; i++) {
+            if (!isTabEnabled(i)) continue; // NOWE: ignoruj kliknięcia w wyłączone zakładki
             if (in(mx, my, TAB_X + i * TAB_W, TAB_Y, TAB_W, TAB_H)) {
                 if (i != tab) click();
                 switchTab(i);
                 return true;
             }
         }
+
         if (!ready()) return true;
 
         if (listScroll.overTrack(dmx, dmy)) {
@@ -629,13 +656,8 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
 
     // ================================================================= narzędzia rysowania
 
-    private int ax(int x) {
-        return leftPos + x;
-    }
-
-    private int ay(int y) {
-        return topPos + y;
-    }
+    private int ax(int x) { return leftPos + x; }
+    private int ay(int y) { return topPos + y; }
 
     /** Czy kursor (w pikselach ekranu) jest w prostokącie podanym we współrzędnych okna. */
     private boolean in(int mx, int my, int x, int y, int w, int h) {
@@ -675,7 +697,10 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
     private static final int MARQUEE_PAUSE_MS = 900;
     private static final double MARQUEE_SPEED = 28.0; // px / s
 
-    /** Tekst w jednej linii: jeśli się mieści - zwykły, jeśli nie - przesuwa się tam i z powrotem w oknie o szerokości w. */
+    /**
+     * Tekst w jednej linii: jeśli się mieści - zwykły, jeśli nie - przesuwa się tam i z powrotem
+     * w oknie o szerokości w.
+     */
     private void marquee(GuiGraphics g, String s, int x, int y, int w, int color) {
         int tw = font.width(s);
         if (tw <= w) {
@@ -716,18 +741,11 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
             this.visible = visible;
         }
 
-        int max() {
-            return Math.max(0, total - visible);
-        }
+        int max() { return Math.max(0, total - visible); }
 
-        void clamp() {
-            offset = Math.max(0, Math.min(offset, max()));
-        }
+        void clamp() { offset = Math.max(0, Math.min(offset, max())); }
 
-        void scroll(int d) {
-            offset += d;
-            clamp();
-        }
+        void scroll(int d) { offset += d; clamp(); }
 
         void ensureVisible(int i) {
             if (i < offset) offset = i;
@@ -735,9 +753,7 @@ public class MerchantScreen extends AbstractContainerScreen<MerchantMenu> {
             clamp();
         }
 
-        int thumbH() {
-            return Math.min(h, Math.max(12, h * visible / Math.max(total, 1)));
-        }
+        int thumbH() { return Math.min(h, Math.max(12, h * visible / Math.max(total, 1))); }
 
         int thumbY() {
             int m = max();
