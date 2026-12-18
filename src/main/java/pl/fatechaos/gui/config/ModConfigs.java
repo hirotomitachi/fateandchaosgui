@@ -11,6 +11,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fml.loading.FMLPaths;
 import net.minecraftforge.registries.ForgeRegistries;
 import pl.fatechaos.gui.FateChaosGui;
+import pl.fatechaos.gui.config.Merchant.BuyOffer; // NOWY IMPORT
+import pl.fatechaos.gui.config.Merchant.CraftRecipe; // NOWY IMPORT
 import pl.fatechaos.gui.logic.Money;
 
 import java.io.IOException;
@@ -72,7 +74,7 @@ public final class ModConfigs {
         String schematicTag;
         double price = 0;
         int minTier = 1;
-        IngCfg baseWeapon; // NOWE: opcjonalna broń bazowa (item lub tag)
+        IngCfg baseWeapon; // opcjonalna broń bazowa (item lub tag)
     }
 
     static class BuyCfg {
@@ -170,7 +172,6 @@ public final class ModConfigs {
 
             String schem = cc.schematicTag == null || cc.schematicTag.isBlank() ? null : cc.schematicTag.trim();
 
-            // NOWE: parsowanie opcjonalnej broni bazowej
             ItemMatcher baseWeapon = null;
             if (cc.baseWeapon != null) {
                 baseWeapon = parseIngredient(cc.baseWeapon, ctx + ".baseWeapon", problems);
@@ -180,7 +181,7 @@ public final class ModConfigs {
                 }
             }
 
-            craft.add(new Merchant.CraftRecipe(craft.size(), result, List.copyOf(ings),
+            craft.add(new CraftRecipe(craft.size(), result, List.copyOf(ings),
                     schem, Money.fromDouble(cc.price), clampTier(cc.minTier), baseWeapon));
         }
 
@@ -197,7 +198,7 @@ public final class ModConfigs {
             int[] packs = src.stream().filter(i -> i != null && i > 0).distinct().sorted().mapToInt(Integer::intValue).toArray();
             if (packs.length == 0) packs = new int[]{1};
 
-            buy.add(new Merchant.BuyOffer(buy.size(), unit, Money.fromDouble(bc.price), clampTier(bc.minTier), packs));
+            buy.add(new BuyOffer(buy.size(), unit, Money.fromDouble(bc.price), clampTier(bc.minTier), packs));
         }
 
         String display = c.displayName == null || c.displayName.isBlank() ? name : c.displayName;
