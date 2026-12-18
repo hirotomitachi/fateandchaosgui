@@ -7,36 +7,36 @@ import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Migawka danych dla jednej zakładki. Budowana na serwerze za każdym razem,
- * gdy gracz otwiera zakładkę (i po każdej transakcji) - klient niczego sam nie liczy.
- */
 public final class Snapshot {
-    public int tab; // 0 = wytwórz, 1 = kup, 2 = napraw
-    public long balance; // w groszach
+    public int tab;
+    public long balance;
     public String currency = "$";
     public String merchantName = "";
     public Component typeLabel = CommonComponents.EMPTY;
     public Component tierLabel = CommonComponents.EMPTY;
+    public boolean craftEnabled = true;   // NOWE
     public boolean repairEnabled = true;
     public List<Entry> entries = new ArrayList<>();
-    public Component feedback; // komunikat po transakcji (może być null)
+    public Component feedback;
     public boolean feedbackOk;
-    public int selectId = -1; // którą pozycję zaznaczyć po odświeżeniu (-1 = nie dotyczy)
+    public int selectId = -1;
+
+    // ... reszta bez zmian (Entry, Req, write/read) ...
+    // Poniżej pełna treść dla pewności:
 
     public static final class Entry {
-        public int id; // craft/buy: indeks w configu, repair: slot ekwipunku
+        public int id;
         public ItemStack stack = ItemStack.EMPTY;
-        public long price; // craft/repair: cena całkowita, buy: cena za 1 jednostkę
-        public boolean locked; // za niski stopień kupca
+        public long price;
+        public boolean locked;
         public Component lockNote = CommonComponents.EMPTY;
-        public boolean ready; // craft: gracz ma schemat + wszystkie składniki
+        public boolean ready;
         public List<Req> reqs = new ArrayList<>();
         public int[] packs = new int[]{1};
         public int damage;
         public int maxDamage;
-        public boolean wrongType; // repair: naprawa nie-swojego typu (dopłata)
-        public float wrongMult = 1f; // repair: mnożnik dopłaty (np. 2.0 => "x2")
+        public boolean wrongType;
+        public float wrongMult = 1f;
         public Component note = CommonComponents.EMPTY;
 
         void write(FriendlyByteBuf b) {
@@ -77,14 +77,13 @@ public final class Snapshot {
         }
     }
 
-    /** Jeden wymagany składnik / schemat / broń bazowa na liście przepisu. */
     public static final class Req {
         public ItemStack icon = ItemStack.EMPTY;
         public Component label = CommonComponents.EMPTY;
         public int needed;
         public int owned;
         public boolean schematic;
-        public boolean baseWeapon; // NOWE: czy to opcjonalna broń bazowa
+        public boolean baseWeapon;
 
         public Req() {}
 
@@ -92,7 +91,6 @@ public final class Snapshot {
             this(icon, label, needed, owned, schematic, false);
         }
 
-        // NOWY konstruktor z baseWeapon
         public Req(ItemStack icon, Component label, int needed, int owned, boolean schematic, boolean baseWeapon) {
             this.icon = icon;
             this.label = label;
@@ -132,6 +130,7 @@ public final class Snapshot {
         b.writeUtf(merchantName);
         b.writeComponent(typeLabel);
         b.writeComponent(tierLabel);
+        b.writeBoolean(craftEnabled);   // NOWE
         b.writeBoolean(repairEnabled);
         b.writeVarInt(entries.size());
         for (Entry e : entries) e.write(b);
@@ -151,6 +150,7 @@ public final class Snapshot {
         s.merchantName = b.readUtf();
         s.typeLabel = b.readComponent();
         s.tierLabel = b.readComponent();
+        s.craftEnabled = b.readBoolean();   // NOWE
         s.repairEnabled = b.readBoolean();
         int n = b.readVarInt();
         for (int i = 0; i < n; i++) s.entries.add(Entry.read(b));
