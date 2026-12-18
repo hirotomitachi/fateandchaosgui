@@ -28,6 +28,8 @@
   "fatechaosgui.gui.wrong_type": "This merchant does not specialise in this.",
   "fatechaosgui.gui.slot_worn": "worn",
   "fatechaosgui.gui.slot_offhand": "offhand",
+  "fatechaosgui.gui.base_weapon_item": "Base weapon: %s",
+  "fatechaosgui.gui.base_weapon_tag": "Base weapon (tag): %s",
 
   "fatechaosgui.msg.crafted": "Item crafted.",
   "fatechaosgui.msg.bought": "Purchase completed.",
@@ -40,6 +42,7 @@
   "fatechaosgui.msg.changed": "The item changed - the list has been refreshed.",
   "fatechaosgui.msg.invalid": "Invalid operation.",
   "fatechaosgui.msg.merchant_missing": "This merchant no longer exists.",
+  "fatechaosgui.msg.missing_base_weapon": "Missing base weapon",
 
   "fatechaosgui.cmd.unknown_merchant": "There is no merchant named '%s'.",
   "fatechaosgui.cmd.money_self": "Your balance: %s",
