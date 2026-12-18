@@ -4,7 +4,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,32 +12,31 @@ import java.util.List;
  * gdy gracz otwiera zakładkę (i po każdej transakcji) - klient niczego sam nie liczy.
  */
 public final class Snapshot {
-    public int tab;                      // 0 = wytwórz, 1 = kup, 2 = napraw
-    public long balance;                 // w groszach
+    public int tab; // 0 = wytwórz, 1 = kup, 2 = napraw
+    public long balance; // w groszach
     public String currency = "$";
     public String merchantName = "";
     public Component typeLabel = CommonComponents.EMPTY;
     public Component tierLabel = CommonComponents.EMPTY;
     public boolean repairEnabled = true;
     public List<Entry> entries = new ArrayList<>();
-
-    public Component feedback;           // komunikat po transakcji (może być null)
+    public Component feedback; // komunikat po transakcji (może być null)
     public boolean feedbackOk;
-    public int selectId = -1;            // którą pozycję zaznaczyć po odświeżeniu (-1 = nie dotyczy)
+    public int selectId = -1; // którą pozycję zaznaczyć po odświeżeniu (-1 = nie dotyczy)
 
     public static final class Entry {
-        public int id;                   // craft/buy: indeks w configu, repair: slot ekwipunku
+        public int id; // craft/buy: indeks w configu, repair: slot ekwipunku
         public ItemStack stack = ItemStack.EMPTY;
-        public long price;               // craft/repair: cena całkowita, buy: cena za 1 jednostkę
-        public boolean locked;           // za niski stopień kupca
+        public long price; // craft/repair: cena całkowita, buy: cena za 1 jednostkę
+        public boolean locked; // za niski stopień kupca
         public Component lockNote = CommonComponents.EMPTY;
-        public boolean ready;            // craft: gracz ma schemat + wszystkie składniki
+        public boolean ready; // craft: gracz ma schemat + wszystkie składniki
         public List<Req> reqs = new ArrayList<>();
         public int[] packs = new int[]{1};
         public int damage;
         public int maxDamage;
-        public boolean wrongType;        // repair: naprawa nie-swojego typu (dopłata)
-        public float wrongMult = 1f;     // repair: mnożnik dopłaty (np. 2.0 => "x2")
+        public boolean wrongType; // repair: naprawa nie-swojego typu (dopłata)
+        public float wrongMult = 1f; // repair: mnożnik dopłaty (np. 2.0 => "x2")
         public Component note = CommonComponents.EMPTY;
 
         void write(FriendlyByteBuf b) {
@@ -79,27 +77,32 @@ public final class Snapshot {
         }
     }
 
-    /** Jeden wymagany składnik / schemat na liście przepisu. */
+    /** Jeden wymagany składnik / schemat / broń bazowa na liście przepisu. */
     public static final class Req {
         public ItemStack icon = ItemStack.EMPTY;
         public Component label = CommonComponents.EMPTY;
         public int needed;
         public int owned;
         public boolean schematic;
+        public boolean baseWeapon; // NOWE: czy to opcjonalna broń bazowa
 
         public Req() {}
 
         public Req(ItemStack icon, Component label, int needed, int owned, boolean schematic) {
+            this(icon, label, needed, owned, schematic, false);
+        }
+
+        // NOWY konstruktor z baseWeapon
+        public Req(ItemStack icon, Component label, int needed, int owned, boolean schematic, boolean baseWeapon) {
             this.icon = icon;
             this.label = label;
             this.needed = needed;
             this.owned = owned;
             this.schematic = schematic;
+            this.baseWeapon = baseWeapon;
         }
 
-        public boolean ok() {
-            return owned >= needed;
-        }
+        public boolean ok() { return owned >= needed; }
 
         void write(FriendlyByteBuf b) {
             b.writeItem(icon);
@@ -107,6 +110,7 @@ public final class Snapshot {
             b.writeVarInt(needed);
             b.writeVarInt(owned);
             b.writeBoolean(schematic);
+            b.writeBoolean(baseWeapon);
         }
 
         static Req read(FriendlyByteBuf b) {
@@ -116,6 +120,7 @@ public final class Snapshot {
             r.needed = b.readVarInt();
             r.owned = b.readVarInt();
             r.schematic = b.readBoolean();
+            r.baseWeapon = b.readBoolean();
             return r;
         }
     }
