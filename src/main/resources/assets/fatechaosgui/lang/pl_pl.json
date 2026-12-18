@@ -28,6 +28,8 @@
   "fatechaosgui.gui.wrong_type": "Ten kupiec nie specjalizuje się w tym.",
   "fatechaosgui.gui.slot_worn": "założone",
   "fatechaosgui.gui.slot_offhand": "druga ręka",
+  "fatechaosgui.gui.base_weapon_item": "Broń bazowa: %s",
+  "fatechaosgui.gui.base_weapon_tag": "Broń bazowa (tag): %s",
 
   "fatechaosgui.msg.crafted": "Przedmiot wytworzony.",
   "fatechaosgui.msg.bought": "Zakup zrealizowany.",
@@ -40,6 +42,7 @@
   "fatechaosgui.msg.changed": "Przedmiot się zmienił - lista została odświeżona.",
   "fatechaosgui.msg.invalid": "Niepoprawna operacja.",
   "fatechaosgui.msg.merchant_missing": "Ten kupiec już nie istnieje.",
+  "fatechaosgui.msg.missing_base_weapon": "Brak broni bazowej",
 
   "fatechaosgui.cmd.unknown_merchant": "Nie ma kupca o nazwie '%s'.",
   "fatechaosgui.cmd.money_self": "Twoje saldo: %s",
