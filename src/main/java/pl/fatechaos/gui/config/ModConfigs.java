@@ -11,8 +11,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fml.loading.FMLPaths;
 import net.minecraftforge.registries.ForgeRegistries;
 import pl.fatechaos.gui.FateChaosGui;
-import pl.fatechaos.gui.config.Merchant.BuyOffer; // NOWY IMPORT
-import pl.fatechaos.gui.config.Merchant.CraftRecipe; // NOWY IMPORT
+import pl.fatechaos.gui.config.Merchant.BuyOffer;
+import pl.fatechaos.gui.config.Merchant.CraftRecipe;
 import pl.fatechaos.gui.logic.Money;
 
 import java.io.IOException;
@@ -22,10 +22,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 
-/**
- * Wczytuje config/fatechaosgui/settings.json oraz merchants.json.
- * Błędne wpisy są pomijane i zgłaszane w logu / odpowiedzi komendy /fc reload.
- */
 public final class ModConfigs {
     private ModConfigs() {}
 
@@ -34,11 +30,9 @@ public final class ModConfigs {
     private static volatile Map<String, Merchant> merchants = new LinkedHashMap<>();
 
     public static Settings settings() { return settings; }
-
     public static Merchant merchant(String name) {
         return name == null ? null : merchants.get(name.toLowerCase(Locale.ROOT));
     }
-
     public static Collection<String> merchantNames() {
         List<String> out = new ArrayList<>();
         for (Merchant m : merchants.values()) out.add(m.key);
@@ -51,6 +45,7 @@ public final class ModConfigs {
         String displayName;
         String type = "BLACKSMITH";
         int tier = 1;
+        boolean craftEnabled = true;   // NOWE: domyślnie włączone
         boolean repairEnabled = true;
         List<CraftCfg> craft = new ArrayList<>();
         List<BuyCfg> buy = new ArrayList<>();
@@ -74,7 +69,7 @@ public final class ModConfigs {
         String schematicTag;
         double price = 0;
         int minTier = 1;
-        IngCfg baseWeapon; // opcjonalna broń bazowa (item lub tag)
+        IngCfg baseWeapon;
     }
 
     static class BuyCfg {
@@ -88,7 +83,6 @@ public final class ModConfigs {
 
     // ---------------------------------------------------------------- ładowanie
 
-    /** @return lista problemów (pusta = wszystko OK) */
     public static synchronized List<String> load() {
         List<String> problems = new ArrayList<>();
         Path dir = FMLPaths.CONFIGDIR.get().resolve(FateChaosGui.MOD_ID);
@@ -142,12 +136,9 @@ public final class ModConfigs {
     // ---------------------------------------------------------------- budowanie kupca
 
     private static Merchant build(String name, MerchantCfg c, List<String> problems) {
-        MerchantType type;
-        try { type = MerchantType.valueOf(c.type.toUpperCase(Locale.ROOT)); }
-        catch (Exception e) {
-            problems.add(name + ": nieznany typ '" + c.type + "' (dozwolone: BLACKSMITH, ARMORSMITH) - użyto BLACKSMITH");
-            type = MerchantType.BLACKSMITH;
-        }
+        // NOWE: typ jako dowolny string + rozpoznanie specjalnych wartości
+        String rawType = c.type == null ? "BLACKSMITH" : c.type;
+        MerchantType type = MerchantType.fromString(rawType);
 
         int tier = Math.max(1, Math.min(3, c.tier));
         if (tier != c.tier) problems.add(name + ": stopień kupca musi być 1-3 - użyto " + tier);
@@ -202,7 +193,8 @@ public final class ModConfigs {
         }
 
         String display = c.displayName == null || c.displayName.isBlank() ? name : c.displayName;
-        return new Merchant(name.toLowerCase(Locale.ROOT), display, type, tier, c.repairEnabled, craft, buy);
+        return new Merchant(name.toLowerCase(Locale.ROOT), display, type, rawType,
+                tier, c.craftEnabled, c.repairEnabled, craft, buy);
     }
 
     private static int clampTier(int t) { return Math.max(1, Math.min(3, t)); }
