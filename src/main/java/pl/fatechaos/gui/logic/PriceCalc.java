@@ -8,11 +8,9 @@ import pl.fatechaos.gui.config.MerchantType;
 import pl.fatechaos.gui.config.ModConfigs;
 import pl.fatechaos.gui.config.Settings;
 
-/** Wszystkie ceny liczone wyłącznie po stronie serwera. Kwoty w groszach. */
 public final class PriceCalc {
     private PriceCalc() {}
 
-    /** Mnożnik stopnia kupca - działa na wytwarzanie, kupowanie i naprawę. */
     public static long applyTier(long base, Merchant m) {
         return Math.round(base * ModConfigs.settings().tierMultiplier(m.tier));
     }
@@ -21,16 +19,13 @@ public final class PriceCalc {
         return stack.getItem() instanceof ArmorItem;
     }
 
-    /** Kowal + zbroja albo płatnerz + nie-zbroja => "zły typ" => dopłata. */
+    /** Kowal + zbroja albo płatnerz + nie-zbroja => "zły typ" => dopłata. Dla CUSTOM brak dopłaty. */
     public static boolean isWrongType(Merchant m, ItemStack stack) {
+        if (m.type == MerchantType.CUSTOM) return false; // NOWE
         boolean armor = isArmor(stack);
         return m.type == MerchantType.BLACKSMITH ? armor : !armor;
     }
 
-    /**
-     * cena = basePrice * (zużycie^wykładnik) * (1 + poziomGracza * bonus) * [mnożnik złego typu] * mnożnik stopnia kupca
-     * (zużycie = 0..1, liczone z durability przedmiotu)
-     */
     public static long repairPrice(ServerPlayer player, Merchant m, ItemStack stack) {
         Settings.Repair r = ModConfigs.settings().repair;
         int max = Math.max(1, stack.getMaxDamage());
